@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
+import { endOfDay, format, startOfDay } from "date-fns";
 import { CalendarDays, Filter, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
@@ -71,8 +71,9 @@ export default function ReportsToolbarClient(props: ReportsToolbarClientProps) {
     const onApplyFilters = () => {
         updateQuery({
             pid: pid || undefined,
-            from: from ? Math.floor(from.getTime() / 1000).toString() : undefined,
-            until: until ? Math.floor(until.getTime() / 1000).toString() : undefined,
+            from: from ? Math.floor(startOfDay(from).getTime() / 1000).toString() : undefined,
+            // The end date includes the whole selected day.
+            until: until ? Math.floor(endOfDay(until).getTime() / 1000).toString() : undefined,
         });
         setFiltersOpen(false);
     };
@@ -146,7 +147,7 @@ export default function ReportsToolbarClient(props: ReportsToolbarClientProps) {
                                 </Popover>
                             </div>
                             <div className="flex flex-col gap-2">
-                                <Label>Until</Label>
+                                <Label>Until (inclusive)</Label>
                                 <Popover open={untilOpen} onOpenChange={setUntilOpen}>
                                     <PopoverTrigger asChild>
                                         <Button variant="outline" className="justify-start">

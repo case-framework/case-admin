@@ -19,6 +19,7 @@ import FormDatepicker from '@/components/FormDatepicker';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Minus } from 'lucide-react';
+import { endOfDay, startOfDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -64,13 +65,14 @@ const ResponseFilterForm: React.FC<ResponseFilterFormProps> = (props) => {
         }
 
         if (values.laterThan) {
-            params.set('laterThan', (values.laterThan.getTime() / 1000).toFixed(0));
+            params.set('laterThan', Math.floor(startOfDay(values.laterThan).getTime() / 1000).toString());
         } else {
             params.delete('laterThan');
         }
 
         if (values.earlierThan) {
-            params.set('earlierThan', (values.earlierThan.getTime() / 1000).toFixed(0));
+            // The end date includes the whole selected day.
+            params.set('earlierThan', Math.floor(endOfDay(values.earlierThan).getTime() / 1000).toString());
         } else {
             params.delete('earlierThan');
         }
@@ -150,7 +152,7 @@ const ResponseFilterForm: React.FC<ResponseFilterFormProps> = (props) => {
                                 <FormItem
                                     className='flex flex-col gap-1'
                                 >
-                                    <FormLabel>Later than</FormLabel>
+                                    <FormLabel>From</FormLabel>
                                     <FormControl>
                                         <FormDatepicker
                                             field={{
@@ -179,7 +181,7 @@ const ResponseFilterForm: React.FC<ResponseFilterFormProps> = (props) => {
                                 <FormItem
                                     className='flex flex-col gap-1'
                                 >
-                                    <FormLabel>Earlier than</FormLabel>
+                                    <FormLabel>Until (inclusive)</FormLabel>
                                     <FormControl>
                                         <FormDatepicker
                                             field={{
