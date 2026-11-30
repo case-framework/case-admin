@@ -1,7 +1,8 @@
 import React from 'react';
 import CardWrapper from './CardWrapper';
 
-import ListItem, { ManagementUser } from './ListItem';
+import { ManagementUser } from './ListItem';
+import ManagementUserList from './ManagementUserList';
 import { getManagementUsers } from '@/lib/data/userManagementAPI';
 
 const hasUsername = (user: ManagementUser): user is ManagementUser & { username: string } => {
@@ -42,8 +43,6 @@ const ManagementUsers: React.FC = async () => {
             lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : undefined,
             createdAt: user.createdAt ? new Date(user.createdAt) : undefined,
         }
-    }).sort((a: ManagementUser, b: ManagementUser) => {
-        return a.username.localeCompare(b.username);
     });
 
     return (
@@ -67,13 +66,7 @@ const ManagementUsers: React.FC = async () => {
                     </div>
                 ) : null}
                 {users.length > 0 ? (
-                    <ul
-                        className='divide-y divide-black/10'
-                    >
-                        {users.map((user: ManagementUser) => (
-                            <ListItem key={user.id} user={user} />
-                        ))}
-                    </ul>
+                    <ManagementUserList users={users} />
                 ) : (
                     <div className='px-6 py-3 bg-yellow-100 rounded-md text-yellow-700'>
                         <h3 className='font-bold'>No valid users found</h3>

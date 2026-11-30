@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Activity, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
+import RelativeDate from '@/components/RelativeDate';
 
 export interface ManagementUser {
     id: string;
@@ -46,12 +47,10 @@ const ListItem: React.FC<ListItemProps> = (props) => {
                         {props.user.email}
 
                         <div className='flex items-center gap-1'>
-                            <Activity className='size-4 text-neutral-600' />
-                            {props.user.lastLoginAt && (
-                                <p className='text-xs text-neutral-500'>
-                                    {props.user.lastLoginAt.toLocaleString()}
-                                </p>
-                            )}
+                            <Activity className='size-4 text-neutral-600' aria-label='Last login' />
+                            <p className='text-xs text-neutral-500'>
+                                {props.user.lastLoginAt ? <RelativeDate date={props.user.lastLoginAt} /> : 'Never logged in'}
+                            </p>
                         </div>
 
                     </div>
