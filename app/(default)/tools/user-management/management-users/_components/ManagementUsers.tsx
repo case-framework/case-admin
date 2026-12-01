@@ -3,6 +3,7 @@ import CardWrapper from './CardWrapper';
 
 import { ManagementUser } from './ListItem';
 import ManagementUserList from './ManagementUserList';
+import ManagementUsersSort from './ManagementUsersSort';
 import { getManagementUsers } from '@/lib/data/userManagementAPI';
 
 const hasUsername = (user: ManagementUser): user is ManagementUser & { username: string } => {
@@ -46,7 +47,7 @@ const ManagementUsers: React.FC = async () => {
     });
 
     return (
-        <CardWrapper>
+        <CardWrapper count={users.length} actions={users.length > 1 ? <ManagementUsersSort /> : undefined}>
             <div className='space-y-4'>
                 {invalidUsers.length > 0 ? (
                     <div className='px-6 py-3 bg-red-100 rounded-md text-red-700'>
