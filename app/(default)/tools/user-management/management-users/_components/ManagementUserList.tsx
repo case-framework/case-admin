@@ -34,6 +34,8 @@ const ManagementUserList: React.FC<ManagementUserListProps> = ({ users }) => {
     const searchParams = useSearchParams();
     const sort = parseSortOption(searchParams.get(SORT_PARAM));
 
+    const showProvider = new Set(users.map((user) => user.provider ?? '')).size > 1;
+
     const sortedUsers = React.useMemo(() => {
         return [...users].sort(sort === 'lastActivity' ? compareByLastActivity : compareByName);
     }, [users, sort]);
@@ -42,7 +44,7 @@ const ManagementUserList: React.FC<ManagementUserListProps> = ({ users }) => {
         <div>
             <ul className='divide-y divide-black/10'>
                 {sortedUsers.map((user) => (
-                    <ListItem key={user.id} user={user} />
+                    <ListItem key={user.id} user={user} showProvider={showProvider} />
                 ))}
             </ul>
         </div>
