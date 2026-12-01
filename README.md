@@ -29,6 +29,14 @@ DEV_LOGIN_USERS='[{"email":"admin@example.com","password":"admin","name":"Admin"
 
 Never set it in a deployment: anyone who knows a listed password gets that user's access.
 
+### Opening `next dev` from another machine
+
+`next dev` serves its scripts and hot reload only to `localhost`. When you open the dev server through another host name (for example a test machine on your network, or behind a proxy), list that name in `ALLOWED_DEV_ORIGINS`, comma-separated; otherwise the page renders but its scripts are blocked, so buttons and forms don't work. It has no effect on `next build` or `next start`.
+
+```
+ALLOWED_DEV_ORIGINS=test-machine.example.ts.net
+```
+
 ### Git commands
 
 Update upstream branch from reference project
