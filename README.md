@@ -19,6 +19,16 @@ INSTANCE_ID=<instance id>
 MANAGEMENT_API_URL=<url-to-the-management-api-server>
 ```
 
+### Development login
+
+For local runs without Microsoft Entra ID (end-to-end tests, seeded test stacks, screen recordings), set `DEV_LOGIN_USERS` to a JSON list of users. The login page then also shows an email and password form, and doesn't go to Entra by itself. Signing in goes through the management API like an Entra login, so the management user and its permissions are real; the role `ADMIN` makes the user an admin.
+
+```
+DEV_LOGIN_USERS='[{"email":"admin@example.com","password":"admin","name":"Admin","roles":["ADMIN"]},{"email":"researcher@example.com","password":"researcher"}]'
+```
+
+Never set it in a deployment: anyone who knows a listed password gets that user's access.
+
 ### Git commands
 
 Update upstream branch from reference project
