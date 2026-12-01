@@ -19,7 +19,7 @@ import FormDatepicker from '@/components/FormDatepicker';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Minus } from 'lucide-react';
-import { endOfDay, startOfDay } from 'date-fns';
+import { endOfDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -65,14 +65,13 @@ const ResponseFilterForm: React.FC<ResponseFilterFormProps> = (props) => {
         }
 
         if (values.laterThan) {
-            params.set('laterThan', Math.floor(startOfDay(values.laterThan).getTime() / 1000).toString());
+            params.set('laterThan', Math.floor(values.laterThan.getTime() / 1000).toString());
         } else {
             params.delete('laterThan');
         }
 
         if (values.earlierThan) {
-            // The end date includes the whole selected day.
-            params.set('earlierThan', Math.floor(endOfDay(values.earlierThan).getTime() / 1000).toString());
+            params.set('earlierThan', Math.floor(values.earlierThan.getTime() / 1000).toString());
         } else {
             params.delete('earlierThan');
         }
@@ -187,7 +186,8 @@ const ResponseFilterForm: React.FC<ResponseFilterFormProps> = (props) => {
                                             field={{
                                                 ...field,
                                                 onChange: (value) => {
-                                                    field.onChange(value);
+                                                    // The end date includes the whole selected day.
+                                                    field.onChange(value ? endOfDay(value) : undefined);
                                                     submitBtnRef.current?.click();
                                                 }
                                             }}

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { endOfDay, format, startOfDay } from 'date-fns';
+import { endOfDay, format } from 'date-fns';
 import { CalendarDays, Filter, X } from 'lucide-react';
 import { getReportCount, startReportExport, getReportKeys } from '@/lib/data/reports';
 import { toast } from 'sonner';
@@ -154,9 +154,8 @@ const ReportDownloader: React.FC<ReportDownloaderProps> = (props) => {
     const onApplyFilters = () => {
         // Apply draft filters to applied filters (this will trigger count fetch via useEffect)
         setAppliedParticipantID(draftParticipantID);
-        setAppliedFrom(draftFrom ? startOfDay(draftFrom) : undefined);
-        // The end date includes the whole selected day.
-        setAppliedUntil(draftUntil ? endOfDay(draftUntil) : undefined);
+        setAppliedFrom(draftFrom);
+        setAppliedUntil(draftUntil);
         setFiltersOpen(false);
     };
 
@@ -252,7 +251,8 @@ const ReportDownloader: React.FC<ReportDownloaderProps> = (props) => {
                                                 mode="single"
                                                 selected={draftUntil}
                                                 onSelect={(date) => {
-                                                    setDraftUntil(date);
+                                                    // The end date includes the whole selected day.
+                                                    setDraftUntil(date ? endOfDay(date) : undefined);
                                                     if (date) {
                                                         setUntilOpen(false);
                                                     }
