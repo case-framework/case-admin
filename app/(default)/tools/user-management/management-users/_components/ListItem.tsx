@@ -49,7 +49,7 @@ const ListItem: React.FC<ListItemProps> = (props) => {
                         <div className='flex items-center gap-1'>
                             <Activity className='size-4 text-neutral-600' aria-label='Last login' />
                             <p className='text-xs text-neutral-500'>
-                                {props.user.lastLoginAt ? <RelativeDate date={props.user.lastLoginAt} /> : 'Never logged in'}
+                                <RelativeDate date={props.user.lastLoginAt} fallback='Never logged in' />
                             </p>
                         </div>
 

@@ -132,7 +132,7 @@ const ApiKeyItem = (props: {
                 </p>
                 {props.apiKey.expiresAt && (
                     <p className='text-sm text-muted-foreground'>
-                        Expires at: <RelativeDate className='text-foreground' date={props.apiKey.expiresAt} />
+                        Expires at: <RelativeDate className='text-foreground' date={props.apiKey.expiresAt} relativeForDays={0} />
                     </p>
                 )}
             </div>

@@ -24,11 +24,17 @@ const RelativeDate: React.FC<RelativeDateProps> = ({ date, relativeForDays = 7, 
     const parsed = date === undefined ? undefined : toDate(date);
     const [now, setNow] = React.useState<Date | undefined>(undefined);
 
+    const time = parsed?.getTime();
+
     React.useEffect(() => {
         setNow(new Date());
+        // Only relative labels change over time; absolute dates need no ticks.
+        if (time === undefined || Math.abs(time - Date.now()) >= relativeForDays * 24 * 60 * 60 * 1000) {
+            return;
+        }
         const timer = setInterval(() => setNow(new Date()), 60 * 1000);
         return () => clearInterval(timer);
-    }, []);
+    }, [time, relativeForDays]);
 
     if (!parsed) {
         return <span className={className}>{fallback}</span>;

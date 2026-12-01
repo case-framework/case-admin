@@ -4,7 +4,6 @@ import { format } from 'date-fns';
 // locale: "30 Nov 2026, 14:05". Avoid toLocaleString(), which renders
 // "11/30/2026" for the many people whose browser or server runs en-US.
 export const DATE_TIME_FORMAT = 'd MMM yyyy, HH:mm';
-export const DATE_FORMAT = 'd MMM yyyy';
 
 export type DateInput = Date | string | number;
 
@@ -19,19 +18,16 @@ export const formatDateTime = (value: DateInput): string => {
     return date ? format(date, DATE_TIME_FORMAT) : '-';
 };
 
-export const formatDate = (value: DateInput): string => {
-    const date = toDate(value);
-    return date ? format(date, DATE_FORMAT) : '-';
-};
-
-const relativeTimeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+// numeric 'always' says "1 day ago", not "yesterday": the day count is elapsed
+// time, which does not always match the calendar day.
+const relativeTimeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /**
- * "just now", "5 minutes ago", "yesterday", "in 3 days" while the date is
+ * "just now", "5 minutes ago", "1 day ago", "in 3 days" while the date is
  * less than `relativeForDays` days away from `now`; the full date and time
  * after that.
  */

@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import ListItem, { ManagementUser } from './ListItem';
+import { toDate } from '@/lib/format-date';
 
 type SortOption = 'name' | 'lastActivity';
 
@@ -14,12 +15,13 @@ const parseSortOption = (value: string | null): SortOption => {
     return value === 'lastActivity' ? 'lastActivity' : 'name';
 };
 
-const compareByName = (a: ManagementUser, b: ManagementUser) => a.username.localeCompare(b.username);
+// Fixed locale, so the server and the browser render the same order.
+const compareByName = (a: ManagementUser, b: ManagementUser) => a.username.localeCompare(b.username, 'en');
 
 // Most recent login first; users who never logged in at the end, by name.
 const compareByLastActivity = (a: ManagementUser, b: ManagementUser) => {
-    const ta = a.lastLoginAt ? new Date(a.lastLoginAt).getTime() : undefined;
-    const tb = b.lastLoginAt ? new Date(b.lastLoginAt).getTime() : undefined;
+    const ta = a.lastLoginAt ? toDate(a.lastLoginAt)?.getTime() : undefined;
+    const tb = b.lastLoginAt ? toDate(b.lastLoginAt)?.getTime() : undefined;
     if (ta === undefined && tb === undefined) {
         return compareByName(a, b);
     }
@@ -39,7 +41,6 @@ interface ManagementUserListProps {
 const ManagementUserList: React.FC<ManagementUserListProps> = ({ users }) => {
     const searchParams = useSearchParams();
     const pathname = usePathname();
-    const router = useRouter();
     const sort = parseSortOption(searchParams.get(SORT_PARAM));
 
     const sortedUsers = React.useMemo(() => {
@@ -54,7 +55,9 @@ const ManagementUserList: React.FC<ManagementUserListProps> = ({ users }) => {
             params.set(SORT_PARAM, value);
         }
         const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        // Update the URL without a navigation: the users are already loaded, so
+        // re-rendering the page on the server would only fetch them again.
+        window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
     };
 
     return (
