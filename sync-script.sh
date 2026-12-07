@@ -64,8 +64,7 @@ fi
 # Merge changes from upstream branch
 echo "Merging changes from upstream..."
 # set -e would stop the script on a conflict before this message; test the merge directly.
-merge_ok=true
-git merge upstream --no-ff --no-commit || merge_ok=false
+git merge upstream --no-ff --no-commit || true
 
 # Keep this copy's platform-owned files, whatever the merge did to them.
 for f in $PLATFORM_OWNED; do
@@ -74,7 +73,7 @@ for f in $PLATFORM_OWNED; do
   fi
 done
 
-if [ "$merge_ok" = false ]; then
+if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
   echo "⚠️ Merge conflicts detected."
   echo "Please resolve conflicts manually, then commit the changes."
   echo "Files with customizations (like favicon, app name) may need special attention."
