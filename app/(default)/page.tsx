@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import ToolCard from "@/components/ToolCard";
-import ModuleToolCards from "@/components/ModuleToolCards";
+import ModuleToolCards, { PublicModuleToolCards } from "@/components/ModuleToolCards";
 import { modules } from "@/extensions/registry";
 import { Suspense } from "react";
 
@@ -106,7 +106,8 @@ export default async function Page() {
                             href='/tools/editors'
                             icon={<EditorsIcon size="lg" />}
                         />
-                        {modules.length > 0 && (
+                        <PublicModuleToolCards modules={modules} />
+                        {modules.some((m) => m.requires !== 'public') && (
                             <Suspense fallback={null}>
                                 <ModuleToolCards />
                             </Suspense>

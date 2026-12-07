@@ -25,7 +25,8 @@ export default auth(async (req) => {
     // checked below, before anything under their href renders.
     const mod = findModuleForPath(nextUrl.pathname);
 
-    if (isPublicRoute || mod?.requires === 'public') {
+    // A module's own rule wins over a public route that happens to share its prefix.
+    if ((isPublicRoute && !mod) || mod?.requires === 'public') {
         return;
     }
 

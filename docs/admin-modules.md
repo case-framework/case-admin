@@ -6,8 +6,8 @@ case-admin itself ships no modules: `extensions/registry.ts` is an empty list, a
 
 ## What users see
 
-- **Home page:** each module the user may use gets a card in "Available Tools", after "Standalone editors" and before "Documentation", in the same style as the built-in tools. Users without access see no card.
-- **Module pages:** a logged-out user who opens a module page is sent to the login page and comes back after signing in. A logged-in user without access is sent to the "Access Required" page (`/auth/module-access-required`).
+- **Home page:** each module the user may use gets a card in "Available Tools", after "Standalone editors" and before "Documentation", in the same style as the built-in tools. Public modules come first. Users without access see no card.
+- **Module pages:** public module pages open for everyone. For the other modules, a logged-out user who opens a module page is sent to the login page and comes back after signing in, and a logged-in user without access is sent to the "Access Required" page (`/auth/module-access-required`).
 - **Management API down:** cards for modules that need a login disappear and their pages stay closed. Public modules keep working.
 
 ## Who may use a module
@@ -91,13 +91,15 @@ export default async function Page() {
 }
 ```
 
-`proxy.ts` already checks every request under a module's `href` before anything renders, so pages are safe even without it; the call keeps each page safe on its own.
+`proxy.ts` also checks requests under a module's `href` early, before anything renders, but the page-level call is the check to rely on: keep it in every page.
 
 Don't rely on a check in a layout alone. Next.js renders the page next to its layout, so a page whose layout redirects can still send its data to the browser.
 
 ### 4. Endpoints and server actions
 
-Route handlers usually live outside the module's `href` (for example under `app/api/`), and a server action can be called from any page, so `proxy.ts` doesn't cover them. Check access in each one with `hasModuleAccess`:
+Route handlers usually live outside the module's `href` (for example under `app/api/`), and a server action can be called from any page, so `proxy.ts` doesn't cover them. Check access in each one with `hasModuleAccess`.
+
+Requests under `app/api/` always need a login, whatever the module's rule. Put the route handlers of a **public** module under its `href` instead (for example `app/(default)/tools/notes/api/list/route.ts`, served at `/tools/notes/api/list`), so logged-out users can reach them; keep `hasModuleAccess` in them all the same.
 
 ```ts
 // app/api/notes/route.ts
@@ -130,7 +132,7 @@ All in `lib/modules.ts`:
 
 | Helper | Use in | Does |
 | --- | --- | --- |
-| `requireModuleAccess(id)` | Module pages | Redirects to login when logged out, to `/auth/module-access-required` without access; returns the module |
+| `requireModuleAccess(id)` | Module pages | For modules that need a login: redirects to login when logged out, to `/auth/module-access-required` without access. Returns the module |
 | `hasModuleAccess(id)` | Route handlers, server actions | Returns `true` or `false` |
 | `getAccessibleModules()` | Server components | The modules the current user may use (the home page uses it) |
 

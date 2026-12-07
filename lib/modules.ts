@@ -39,7 +39,7 @@ const fetchUser = async (accessToken: string) => {
     try {
         user = await fetchPermissionsForToken(accessToken);
     } catch (err) {
-        // Management API unreachable: show no module cards and keep module pages closed.
+        // Management API unreachable: modules that need permissions stay hidden and closed.
         console.error('Failed to fetch permissions:', err);
         return null;
     }
@@ -76,18 +76,24 @@ export const getAccessibleModules = async (): Promise<Array<AdminModule>> => {
 /** For endpoints and server actions: whether the current user may use the module. Answer with 403 when not. */
 export const hasModuleAccess = async (moduleId: string): Promise<boolean> => {
     const mod = getModule(moduleId);
+    if (mod.requires === 'public') {
+        return true;
+    }
     const session = await auth();
     return (await checkModuleAccess(mod, session?.CASEaccessToken)) === 'allowed';
 }
 
 /**
- * For module pages: redirects to the login page when logged out, and to
- * `/auth/module-access-required` when the user doesn't meet the module's requirement.
- * `proxy.ts` already checks every request under the module's `href`; this keeps a page safe
- * even so. It doesn't cover endpoints or server actions: check those with `hasModuleAccess`.
+ * For module pages: for modules that need a login, redirects to the login page when logged out,
+ * and to `/auth/module-access-required` when the user doesn't meet the module's requirement.
+ * `proxy.ts` checks requests under the module's `href` early; this is the check each page relies on.
+ * It doesn't cover endpoints or server actions: check those with `hasModuleAccess`.
  */
 export const requireModuleAccess = async (moduleId: string): Promise<AdminModule> => {
     const mod = getModule(moduleId);
+    if (mod.requires === 'public') {
+        return mod;
+    }
     const session = await auth();
     const access = await checkModuleAccess(mod, session?.CASEaccessToken);
     if (access === 'logged-out') {
