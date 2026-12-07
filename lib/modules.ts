@@ -24,7 +24,7 @@ export const meetsRequirement = (
     user: { isAdmin: boolean; appRoles?: Array<ManagementUserAppRole> | null },
     requires: ModuleRequirement,
 ): boolean => {
-    if (user.isAdmin) {
+    if (requires === 'public' || user.isAdmin) {
         return true;
     }
     if (requires === 'admin') {
@@ -52,6 +52,9 @@ const fetchUser = async (accessToken: string) => {
 
 /** Whether the holder of `accessToken` may use `mod`. Also used by `proxy.ts`. */
 export const checkModuleAccess = async (mod: AdminModule, accessToken?: string): Promise<Access> => {
+    if (mod.requires === 'public') {
+        return 'allowed';
+    }
     if (!accessToken) {
         return 'logged-out';
     }
@@ -59,17 +62,15 @@ export const checkModuleAccess = async (mod: AdminModule, accessToken?: string):
     return user && meetsRequirement(user, mod.requires) ? 'allowed' : 'denied';
 }
 
-/** The installed modules the current user may use; none when logged out. */
+/** The installed modules the current user may use; only the public ones when logged out. */
 export const getAccessibleModules = async (): Promise<Array<AdminModule>> => {
-    if (modules.length === 0) {
-        return [];
+    const publicModules = modules.filter((m) => m.requires === 'public');
+    if (publicModules.length === modules.length) {
+        return publicModules;
     }
     const session = await auth();
-    if (!session?.CASEaccessToken) {
-        return [];
-    }
-    const user = await fetchUser(session.CASEaccessToken);
-    return user ? modules.filter((m) => meetsRequirement(user, m.requires)) : [];
+    const user = session?.CASEaccessToken ? await fetchUser(session.CASEaccessToken) : null;
+    return user ? modules.filter((m) => meetsRequirement(user, m.requires)) : publicModules;
 }
 
 /** For endpoints and server actions: whether the current user may use the module. Answer with 403 when not. */

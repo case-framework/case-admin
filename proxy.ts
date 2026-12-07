@@ -21,7 +21,11 @@ export default auth(async (req) => {
         console.log("proxy", { path: nextUrl.pathname, login: isLoggedIn, isPublicRoute, isAuthRoute });
     }
 
-    if (isPublicRoute) {
+    // Modules from extensions/registry.ts: public ones are open to everyone, the others are
+    // checked below, before anything under their href renders.
+    const mod = findModuleForPath(nextUrl.pathname);
+
+    if (isPublicRoute || mod?.requires === 'public') {
         return;
     }
 
@@ -48,8 +52,6 @@ export default auth(async (req) => {
         return Response.redirect(new URL('/auth/admin-account-required', nextUrl));
     }
 
-    // Modules from extensions/registry.ts: checked here, before anything under their href renders.
-    const mod = findModuleForPath(nextUrl.pathname);
     if (mod && await checkModuleAccess(mod, req.auth?.CASEaccessToken) !== 'allowed') {
         return Response.redirect(new URL('/auth/module-access-required', nextUrl));
     }

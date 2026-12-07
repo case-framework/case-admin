@@ -1,12 +1,14 @@
 import type { ComponentType } from 'react';
 
 /**
- * Who may use a module: users with an app role, or admins only.
+ * Who may use a module: users with an app role, admins only, or everyone ('public': no login
+ * and no management API needed, like the standalone editors).
  * Admins meet every requirement, as they do for study permissions.
  */
 export type ModuleRequirement =
     | { appName: string; role: string }
-    | 'admin';
+    | 'admin'
+    | 'public';
 
 /**
  * An admin tool that a platform copy plugs in through `extensions/registry.ts`.
