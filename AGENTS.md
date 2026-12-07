@@ -23,7 +23,7 @@ Every change in a copy makes the next sync harder, and every improvement made in
 
 ## Modules and platform-owned files
 
-A copy adds its own admin tools as modules, without editing case-admin files:
+A copy adds its own admin tools as modules, without editing case-admin files. The full guide, with examples, is in [`docs/admin-modules.md`](docs/admin-modules.md); in short:
 
 - List the module in `extensions/registry.ts`: `{ id, title, description, href, icon, requires }` (type in `extensions/types.ts`). `requires` is an app role (`{ appName, role }`), `'admin'`, or `'public'` for a tool that needs no login and no management API (like the standalone editors); admins meet every requirement. The home page shows the module's card only to users who meet `requires`.
 - Put its pages in new files under `app/(default)/tools/<module>/`, below its `href`: `proxy.ts` checks every request there. Call `requireModuleAccess('<id>')` (`lib/modules.ts`) in its pages as well, and `hasModuleAccess('<id>')` in each of its endpoints and server actions: route handlers usually live outside the `href`, and a server action can be called from any page. Don't rely on a check in a layout alone: Next.js renders the page next to the layout, so the page's data can reach the browser anyway.

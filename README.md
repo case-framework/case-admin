@@ -37,6 +37,10 @@ Never set it in a deployment: anyone who knows a listed password gets that user'
 ALLOWED_DEV_ORIGINS=test-machine.example.ts.net
 ```
 
+## Admin modules
+
+Platform copies of case-admin can add their own admin tools (home-page card, pages, access rule) without editing case-admin files. See [docs/admin-modules.md](docs/admin-modules.md).
+
 ### Git commands
 
 Update upstream branch from reference project
