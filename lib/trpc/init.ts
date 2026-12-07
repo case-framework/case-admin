@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { initTRPC, TRPCError } from '@trpc/server';
 import superjson from 'superjson';
 import type { ModuleRequirement } from '@/extensions/types';
@@ -7,7 +9,7 @@ import type { Context, PermissionsFailure } from './context';
 const t = initTRPC.context<Context>().create({
     transformer: superjson,
     errorFormatter({ shape, error }) {
-        // Don't send the details of unexpected errors (stack traces, backend messages) to the browser.
+        // Don't send the messages of unexpected errors to the browser (tRPC adds stack traces only in development).
         if (error.code !== 'INTERNAL_SERVER_ERROR') {
             return shape;
         }
@@ -36,7 +38,11 @@ export const requirePermissions = async (ctx: Context) => {
     return result.permissions;
 }
 
-/** Logged-in users. `ctx.accessToken` is the user's management API token. */
+/**
+ * Logged-in users. `ctx.accessToken` is the user's management API token; it isn't checked here,
+ * so it may have expired: the management API then rejects it. A procedure that doesn't call the
+ * management API should use `requirePermissions` or one of the procedures below.
+ */
 export const authedProcedure = t.procedure.use(({ ctx, next }) => {
     if (!ctx.accessToken) {
         throw new TRPCError({ code: 'UNAUTHORIZED' });

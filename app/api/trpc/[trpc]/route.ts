@@ -8,6 +8,8 @@ const handler = (req: Request) =>
         req,
         router: appRouter,
         createContext,
+        // Answers hold the user's own data: never keep them in a browser or proxy cache.
+        responseMeta: () => ({ headers: { 'cache-control': 'private, no-store' } }),
         onError({ error, path }) {
             if (error.code === 'INTERNAL_SERVER_ERROR') {
                 console.error(`tRPC ${path ?? '<no path>'} failed:`, error);

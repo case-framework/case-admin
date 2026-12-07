@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { auth } from '@/auth';
 import { fetchPermissionsForToken, type CurrentUserPermissions } from '@/utils/server/fetch-permissions';
 
