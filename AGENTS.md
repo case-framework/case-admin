@@ -26,14 +26,14 @@ Every change in a copy makes the next sync harder, and every improvement made in
 A copy adds its own admin tools as modules, without editing case-admin files:
 
 - List the module in `extensions/registry.ts`: `{ id, title, description, href, icon, requires }` (type in `extensions/types.ts`). `requires` is an app role (`{ appName, role }`) or `'admin'`; admins meet every requirement. The home page shows the module's card only to users who meet `requires`.
-- Put its pages in new files under `app/(default)/tools/<module>/`, below its `href`: `proxy.ts` checks every request there. Call `requireModuleAccess('<id>')` (`lib/modules.ts`) in its pages as well, and `hasModuleAccess('<id>')` in each of its endpoints and server actions, which live outside the `href`. Don't rely on a check in a layout alone: Next.js renders the page next to the layout, so the page's data can reach the browser anyway.
+- Put its pages in new files under `app/(default)/tools/<module>/`, below its `href`: `proxy.ts` checks every request there. Call `requireModuleAccess('<id>')` (`lib/modules.ts`) in its pages as well, and `hasModuleAccess('<id>')` in each of its endpoints and server actions: route handlers usually live outside the `href`, and a server action can be called from any page. Don't rely on a check in a layout alone: Next.js renders the page next to the layout, so the page's data can reach the browser anyway.
 - Keep its icon and other code in new files too, so only the copy ships it.
 
 `extensions/registry.ts` is **platform-owned**: case-admin keeps it an empty list, and syncing always keeps the copy's version, without a decision or a `FORK.md` entry. Don't change its shape in case-admin; change `extensions/types.ts` instead.
 
 ## Syncing a copy
 
-In the copy's checkout (`git remote -v` shows `origin` is not case-framework/case-admin):
+In the copy's checkout (`git remote -v` shows `origin` is not case-framework/case-admin), with no uncommitted changes:
 
 ```sh
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/case-framework/case-admin.git

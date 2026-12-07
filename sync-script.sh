@@ -7,6 +7,12 @@ set -e
 
 echo "Starting sync process with upstream repository..."
 
+# The merge must not mix in uncommitted work: restoring platform-owned files would overwrite it.
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "⚠️ Uncommitted changes in tracked files. Commit or stash them, then run this script again."
+  exit 1
+fi
+
 # Make sure we're on the main branch
 git checkout main
 echo "✓ Checked out main branch"
@@ -64,7 +70,12 @@ fi
 # Merge changes from upstream branch
 echo "Merging changes from upstream..."
 # set -e would stop the script on a conflict before this message; test the merge directly.
-git merge upstream --no-ff --no-commit || true
+merge_failed=false
+git merge upstream --no-ff --no-commit || merge_failed=true
+if [ "$merge_failed" = true ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo "⚠️ The merge did not start; see git's message above."
+  exit 1
+fi
 
 # Keep this copy's platform-owned files, whatever the merge did to them.
 for f in $PLATFORM_OWNED; do

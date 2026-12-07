@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { modules } from '@/extensions/registry';
 import type { AdminModule, ModuleRequirement } from '@/extensions/types';
-import { fetchCASEManagementAPI } from '@/utils/server/fetch-case-management-api';
+import { fetchPermissionsForToken } from '@/utils/server/fetch-permissions';
 import type { ManagementUserAppRole } from './data/userManagementAPI';
 
 type Access = 'logged-out' | 'denied' | 'allowed';
@@ -33,18 +33,21 @@ export const meetsRequirement = (
     return (user.appRoles ?? []).some((r) => r.appName === requires.appName && r.role === requires.role);
 }
 
-/** The installed modules that the holder of `accessToken` may use; none when it's missing. */
-export const getModulesForToken = async (accessToken?: string): Promise<Array<AdminModule>> => {
-    if (modules.length === 0 || !accessToken) {
-        return [];
+/** The permissions of the holder of `accessToken`, or null when they can't be loaded. */
+const fetchUser = async (accessToken: string) => {
+    let user;
+    try {
+        user = await fetchPermissionsForToken(accessToken);
+    } catch (err) {
+        // Management API unreachable: show no module cards and keep module pages closed.
+        console.error('Failed to fetch permissions:', err);
+        return null;
     }
-    const resp = await fetchCASEManagementAPI('/v1/auth/permissions', accessToken, { revalidate: 0 });
-    if (resp.status !== 200) {
-        console.error(`Failed to fetch permissions: ${resp.status} - ${resp.body?.error}`);
-        return [];
+    if (user.error) {
+        console.error(user.error);
+        return null;
     }
-    const user = { isAdmin: resp.body.isAdmin === true, appRoles: resp.body.appRoles };
-    return modules.filter((m) => meetsRequirement(user, m.requires));
+    return user;
 }
 
 /** Whether the holder of `accessToken` may use `mod`. Also used by `proxy.ts`. */
@@ -52,8 +55,8 @@ export const checkModuleAccess = async (mod: AdminModule, accessToken?: string):
     if (!accessToken) {
         return 'logged-out';
     }
-    const allowed = await getModulesForToken(accessToken);
-    return allowed.some((m) => m.id === mod.id) ? 'allowed' : 'denied';
+    const user = await fetchUser(accessToken);
+    return user && meetsRequirement(user, mod.requires) ? 'allowed' : 'denied';
 }
 
 /** The installed modules the current user may use; none when logged out. */
@@ -62,7 +65,11 @@ export const getAccessibleModules = async (): Promise<Array<AdminModule>> => {
         return [];
     }
     const session = await auth();
-    return getModulesForToken(session?.CASEaccessToken);
+    if (!session?.CASEaccessToken) {
+        return [];
+    }
+    const user = await fetchUser(session.CASEaccessToken);
+    return user ? modules.filter((m) => meetsRequirement(user, m.requires)) : [];
 }
 
 /** For endpoints and server actions: whether the current user may use the module. Answer with 403 when not. */

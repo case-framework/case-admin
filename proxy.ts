@@ -57,5 +57,6 @@ export default auth(async (req) => {
 
 
 export const config = {
-    matcher: ['/((?!.+\\.[\\w]+$|_next).*)', '/', '/(api|trpc)(.*)'],
+    // '/tools/:path*' also covers module pages whose last segment contains a dot.
+    matcher: ['/((?!.+\\.[\\w]+$|_next).*)', '/', '/(api|trpc)(.*)', '/tools/:path*'],
 }
