@@ -56,12 +56,14 @@ git checkout main
 echo "✓ Switched back to main branch"
 
 # Platform-owned files: the copy's version always wins (see AGENTS.md).
-PLATFORM_OWNED="extensions/registry.ts"
+PLATFORM_OWNED=(
+  "extensions/registry.ts"
+)
 
 # Files this copy and upstream both changed since the last sync need a decision, even when git
 # merges them without a conflict (see AGENTS.md and FORK.md).
 base=$(git merge-base main refs/heads/upstream)
-both=$(comm -12 <(git diff --name-only "$base" main | sort) <(git diff --name-only "$base" refs/heads/upstream | sort) | grep -vxF -f <(echo "$PLATFORM_OWNED") || true)
+both=$(comm -12 <(git diff --name-only "$base" main | sort) <(git diff --name-only "$base" refs/heads/upstream | sort) | grep -vxF -f <(printf '%s\n' "${PLATFORM_OWNED[@]}") || true)
 if [ -n "$both" ]; then
   echo "⚠️ Changed both in this copy and upstream; review each one (see FORK.md):"
   echo "$both" | sed 's/^/   /'
@@ -78,7 +80,7 @@ if [ "$merge_failed" = true ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/nu
 fi
 
 # Keep this copy's platform-owned files, whatever the merge did to them.
-for f in $PLATFORM_OWNED; do
+for f in "${PLATFORM_OWNED[@]}"; do
   if git cat-file -e "HEAD:$f" 2>/dev/null; then
     git checkout HEAD -- "$f"
   fi

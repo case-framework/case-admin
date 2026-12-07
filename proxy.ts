@@ -53,8 +53,14 @@ export default auth(async (req) => {
         return Response.redirect(new URL('/auth/admin-account-required', nextUrl));
     }
 
-    if (mod && await checkModuleAccess(mod, req.auth?.CASEaccessToken) !== 'allowed') {
-        return Response.redirect(new URL('/auth/module-access-required', nextUrl));
+    if (mod) {
+        const access = await checkModuleAccess(mod, req.auth?.CASEaccessToken);
+        if (access === 'logged-out') {
+            return Response.redirect(new URL(`/auth/login?callback=${nextUrl.pathname}`, nextUrl));
+        }
+        if (access === 'denied') {
+            return Response.redirect(new URL('/auth/module-access-required', nextUrl));
+        }
     }
 })
 

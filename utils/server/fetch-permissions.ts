@@ -9,8 +9,8 @@ export interface CurrentUserPermissions {
 }
 
 /**
- * The permissions and app roles of the user holding `accessToken`. Not a server action, so it can
- * also run in `proxy.ts`; throws when the management API can't be reached.
+ * The permissions and app roles of the user holding `accessToken`. Takes the token instead of
+ * reading the session, so `proxy.ts` can use it too; throws when the management API can't be reached.
  */
 export const fetchPermissionsForToken = async (accessToken: string): Promise<CurrentUserPermissions> => {
     const resp = await fetchCASEManagementAPI(

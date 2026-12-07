@@ -15,9 +15,18 @@ export const getModule = (moduleId: string): AdminModule => {
     return mod;
 }
 
-/** The module whose pages contain `pathname`, if any. */
+/** The module whose pages contain `pathname`, if any; the most specific `href` wins. */
 export const findModuleForPath = (pathname: string): AdminModule | undefined => {
-    return modules.find((m) => pathname === m.href || pathname.startsWith(m.href + '/'));
+    let match: AdminModule | undefined;
+    let matchLength = -1;
+    for (const m of modules) {
+        const href = m.href.replace(/\/+$/, '');
+        if ((pathname === href || pathname.startsWith(href + '/')) && href.length > matchLength) {
+            match = m;
+            matchLength = href.length;
+        }
+    }
+    return match;
 }
 
 export const meetsRequirement = (

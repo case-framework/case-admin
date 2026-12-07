@@ -41,7 +41,7 @@ git fetch origin && git fetch upstream
 git switch -c sync/case-admin-$(date +%Y%m%d) origin/main
 # Files changed both in this copy and upstream since the last sync:
 base=$(git merge-base HEAD upstream/main)
-comm -12 <(git diff --name-only "$base" HEAD | sort) <(git diff --name-only "$base" upstream/main | sort) | grep -vx 'extensions/registry.ts'
+comm -12 <(git diff --name-only "$base" HEAD | sort) <(git diff --name-only "$base" upstream/main | sort) | grep -vx 'extensions/registry.ts' || true
 git merge --no-ff --no-commit upstream/main
 # Platform-owned files always keep this copy's version, also after a conflict
 # (on the first sync, before the copy has the file, this fails and upstream's empty one stays):
