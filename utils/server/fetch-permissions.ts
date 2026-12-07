@@ -3,6 +3,8 @@ import { fetchCASEManagementAPI } from "./fetch-case-management-api";
 
 export interface CurrentUserPermissions {
     error?: string;
+    /** The management API's HTTP status, set together with `error`. */
+    status?: number;
     isAdmin: boolean;
     permissions: Array<ManagementUserPermission>;
     appRoles?: Array<ManagementUserAppRole> | null;
@@ -21,7 +23,7 @@ export const fetchPermissionsForToken = async (accessToken: string): Promise<Cur
         }
     );
     if (resp.status !== 200) {
-        return { error: `Failed to fetch permissions: ${resp.status} - ${resp.body?.error}`, isAdmin: false, permissions: [] };
+        return { error: `Failed to fetch permissions: ${resp.status} - ${resp.body?.error}`, status: resp.status, isAdmin: false, permissions: [] };
     }
     return resp.body;
 }

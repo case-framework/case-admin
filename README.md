@@ -39,7 +39,7 @@ ALLOWED_DEV_ORIGINS=test-machine.example.ts.net
 
 ## Admin modules
 
-Platform copies of case-admin can add their own admin tools (home-page card, pages, access rule) without editing case-admin files. See [docs/admin-modules.md](docs/admin-modules.md).
+Platform copies of case-admin can add their own admin tools (home-page card, pages, access rule, tRPC endpoints) without editing case-admin files. See [docs/admin-modules.md](docs/admin-modules.md).
 
 ### Git commands
 

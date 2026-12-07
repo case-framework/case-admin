@@ -58,6 +58,7 @@ echo "✓ Switched back to main branch"
 # Platform-owned files: the copy's version always wins (see AGENTS.md).
 PLATFORM_OWNED=(
   "extensions/registry.ts"
+  "extensions/routers.ts"
 )
 
 # Files this copy and upstream both changed since the last sync need a decision, even when git

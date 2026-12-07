@@ -33,7 +33,7 @@ The user sees the card after reloading the home page. If an app role is removed,
 
 ## Adding a module
 
-Everything a module needs lives in **new files** in the copy, except for its entry in `extensions/registry.ts`. The example below adds a "Notes" tool.
+Everything a module needs lives in **new files** in the copy, except for its entry in `extensions/registry.ts` and, if it has endpoints, its router in `extensions/routers.ts`. The example below adds a "Notes" tool.
 
 ### 1. Icon
 
@@ -95,14 +95,84 @@ export default async function Page() {
 
 Don't rely on a check in a layout alone. Next.js renders the page next to its layout, so a page whose layout redirects can still send its data to the browser.
 
-### 4. Endpoints and server actions
+### 4. Endpoints: a tRPC router
 
-Route handlers usually live outside the module's `href` (for example under `app/api/`), and a server action can be called from any page, so `proxy.ts` doesn't cover them. Check access in each one with `hasModuleAccess`.
-
-Requests under `app/api/` always need a login, whatever the module's rule. Put the route handlers of a **public** module under its `href` instead (for example `app/(default)/tools/notes/api/list/route.ts`, served at `/tools/notes/api/list`), so logged-out users can reach them; keep `hasModuleAccess` in them all the same.
+Give the module its endpoints as a tRPC router. Build every procedure on `moduleProcedure('<id>')`, which applies the module's `requires`, so the endpoints follow the same rule as the pages without a check of their own:
 
 ```ts
-// app/api/notes/route.ts
+// app/(default)/tools/notes/router.ts
+import { z } from 'zod';
+import { moduleProcedure, router } from '@/lib/trpc/init';
+
+const notesProcedure = moduleProcedure('notes');
+
+export const notesRouter = router({
+    list: notesProcedure.query(async ({ ctx }) => {
+        // ctx.accessToken: the user's management API token; ctx.permissions: their permissions and app roles
+        return [{ id: '1', text: 'First note', createdAt: new Date() }];
+    }),
+    save: notesProcedure
+        .input(z.object({ text: z.string().min(1) }))
+        .mutation(async ({ input }) => {
+            // ...
+            return { ok: true };
+        }),
+});
+```
+
+List the router in `extensions/routers.ts`, by module ID:
+
+```ts
+// extensions/routers.ts
+import { notesRouter } from '@/app/(default)/tools/notes/router';
+
+export const moduleRouters = {
+    notes: notesRouter,
+};
+```
+
+The router is then available as `trpc.ext.notes`, typed from its code. A router whose key isn't a module in `extensions/registry.ts` throws as soon as the app router loads (the first tRPC request or server component using it).
+
+In a client component:
+
+```tsx
+'use client';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTRPC } from '@/lib/trpc/client';
+
+export function NotesList() {
+    const trpc = useTRPC();
+    const notes = useQuery(trpc.ext.notes.list.queryOptions());
+    const save = useMutation(trpc.ext.notes.save.mutationOptions());
+    // ...
+}
+```
+
+In a server component, call it directly with `caller`, or prefetch it for client components below:
+
+```tsx
+import { caller, HydrateClient, prefetch, trpc } from '@/lib/trpc/server';
+
+const notes = await caller.ext.notes.list();
+// or:
+await prefetch(trpc.ext.notes.list.queryOptions());
+return <HydrateClient><NotesList /></HydrateClient>;
+```
+
+A logged-out user gets `UNAUTHORIZED` (401), a user without access gets `FORBIDDEN` (403), and `SERVICE_UNAVAILABLE` (503) means the management API couldn't be reached. Values such as `Date` arrive as they were sent (superjson).
+
+A **public** module builds its procedures on `publicProcedure` instead (`moduleProcedure` refuses public modules, since there is no login to check). `/api/trpc` is open in `proxy.ts`, so they work logged out; each procedure does its own check.
+
+Besides `moduleProcedure`, `lib/trpc/init.ts` has `publicProcedure`, `authedProcedure` (any logged-in user), `adminProcedure` and `appRoleProcedure(appName, role)`, for procedures that need another rule than the module's.
+
+### Route handlers and server actions
+
+New endpoints should be tRPC procedures. If a module still needs a route handler (for example a file download) or a server action, check access in each one with `hasModuleAccess`: route handlers usually live outside the module's `href` (for example under `app/api/`), and a server action can be called from any page, so `proxy.ts` doesn't cover them.
+
+Requests under `app/api/` other than `/api/trpc` always need a login, whatever the module's rule. Put the route handlers of a **public** module under its `href` instead (for example `app/(default)/tools/notes/api/list/route.ts`, served at `/tools/notes/api/list`), so logged-out users can reach them; keep `hasModuleAccess` in them all the same.
+
+```ts
+// app/api/notes/export/route.ts
 import { hasModuleAccess } from '@/lib/modules';
 
 export async function GET() {
@@ -113,31 +183,19 @@ export async function GET() {
 }
 ```
 
-```ts
-// app/(default)/tools/notes/actions.ts
-'use server';
-import { hasModuleAccess } from '@/lib/modules';
-
-export async function saveNote(text: string) {
-    if (!(await hasModuleAccess('notes'))) {
-        return { error: 'forbidden' };
-    }
-    // ...
-}
-```
-
 ## Helpers
 
-All in `lib/modules.ts`:
+In `lib/modules.ts` unless noted:
 
 | Helper | Use in | Does |
 | --- | --- | --- |
 | `requireModuleAccess(id)` | Module pages | For modules that need a login: redirects to login when logged out, to `/auth/module-access-required` without access. Returns the module |
 | `hasModuleAccess(id)` | Route handlers, server actions | Returns `true` or `false` |
+| `moduleProcedure(id)` (`lib/trpc/init.ts`) | tRPC routers | Base procedure that applies the module's `requires` |
 | `getAccessibleModules()` | Server components | The modules the current user may use (the home page uses it) |
 
 ## Platform copies and syncing
 
-- `extensions/registry.ts` is **platform-owned**. case-admin keeps it an empty list, and syncing a copy with case-admin always keeps the copy's version: `sync-script.sh` and the manual steps in `AGENTS.md` restore it after the merge. It needs no `FORK.md` entry.
-- Keep everything else a module needs (icon, pages, endpoints, components) in new files, so syncing never conflicts with them.
+- `extensions/registry.ts` and `extensions/routers.ts` are **platform-owned**. case-admin keeps them empty, and syncing a copy with case-admin always keeps the copy's version: `sync-script.sh` and the manual steps in `AGENTS.md` restore them after the merge. They need no `FORK.md` entry.
+- Keep everything else a module needs (icon, pages, routers, components) in new files, so syncing never conflicts with them.
 - If a module turns out useful for every platform, move it into case-admin itself and make it configurable, following "Share first, diverge only when you must" in `AGENTS.md`.
