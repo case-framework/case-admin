@@ -1,8 +1,9 @@
 import { auth } from "./auth"
 import { ADMIN_ROUTES, AuthPages, PUBLIC_ROUTES } from "./routes";
+import { checkModuleAccess, findModuleForPath } from "./lib/modules";
 
 
-export default auth((req) => {
+export default auth(async (req) => {
     const { nextUrl } = req;
     const isLoggedIn = !!req.auth?.user;
     const isAdmin = req.auth?.isAdmin;
@@ -45,6 +46,12 @@ export default auth((req) => {
 
     if (isAdminRoute && !isAdmin) {
         return Response.redirect(new URL('/auth/admin-account-required', nextUrl));
+    }
+
+    // Modules from extensions/registry.ts: checked here, before anything under their href renders.
+    const mod = findModuleForPath(nextUrl.pathname);
+    if (mod && await checkModuleAccess(mod, req.auth?.CASEaccessToken) !== 'allowed') {
+        return Response.redirect(new URL('/auth/module-access-required', nextUrl));
     }
 })
 

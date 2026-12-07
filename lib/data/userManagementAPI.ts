@@ -17,6 +17,7 @@ export interface ManagementUserPermission {
 export const getPermissionsForCurrentUser = async (): Promise<{ error?: string } & {
     isAdmin: boolean;
     permissions: Array<ManagementUserPermission>;
+    appRoles?: Array<ManagementUserAppRole> | null;
 }> => {
     const session = await auth();
     if (!session || !session.CASEaccessToken) {
